@@ -5,6 +5,34 @@ It stores a list of recently used branches for quick selection.
 
 Source and updates: [scherneff/branch-switcher-browser-extension](https://github.com/scherneff/branch-switcher-browser-extension).
 
+## Download and install in Chrome
+
+**[Download Branch Switch (ZIP)](https://github.com/scherneff/branch-switcher-browser-extension/raw/refs/heads/main/branch-switch.zip)**
+
+This is the ready-to-install extension. No build tools or GitHub login are required.
+
+1. Download **`branch-switch.zip`** using the link above.
+2. Extract it into a permanent folder, such as **`branch-switch`**. The extracted
+   folder must contain `manifest.json` directly, alongside the popup files and
+   `icons/`; there is no enclosing `dist` folder in this install-only ZIP.
+3. Open **`chrome://extensions`** in Google Chrome.
+4. Turn on **Developer mode** in the top-right corner.
+5. Click **Load unpacked** and select that extracted **`branch-switch`** folder.
+   Do not select the ZIP, `icons` or the folder above `branch-switch`.
+6. Confirm **Branch Switch** is enabled. Open Chrome's Extensions menu
+   (the puzzle-piece icon) and pin it if you want its **BS** button on the toolbar.
+
+Keep the extracted folder in place; Chrome loads the extension from it.
+For later updates, replace its extension files with the latest ZIP contents
+and click **Reload** at `chrome://extensions`.
+
+**Using GitHub's Code > Download ZIP instead?** That downloads the whole source
+project, not the install-only ZIP linked above. After extracting the project,
+load **`branch-switcher-browser-extension-main/dist`**, not the source project
+root. The included `dist` folder is already built.
+
+## Overview
+
 The popup uses Adobe Spectrum-style native controls and bundled **BS** icons.
 It prefers locally installed Adobe Clean fonts, with system font fallbacks;
 no remote fonts or UI frameworks are required.
@@ -26,74 +54,6 @@ matching tab. Automatic background rewriting is disabled: other existing tabs,
 new tabs, and subsequent navigations stay untouched. Switching from All tabs to
 Current tab stops the global rule without changing unrelated tabs. Other sites
 are always left alone.
-
-## Build and create the ZIP
-
-The installation, setup and usage guide is this project-root `README.md`.
-It is not copied into `dist` or included in the ZIP; share this guide alongside
-the ZIP when distributing the extension.
-
-Download or clone the [GitHub project](https://github.com/scherneff/branch-switcher-browser-extension)
-first. To build from source, you need Node.js/npm. Creating a ZIP also requires the
-`zip` command, which is included with macOS and available on Linux.
-Run these commands from the project root:
-
-```bash
-npm ci
-npm run package
-```
-
-`npm run package` builds a clean `dist` folder, then creates
-**`branch-switch.zip` in the project root**. It replaces any previous archive
-rather than retaining old entries. The ZIP contains only the built extension
-files, not the source, dependencies, this README or the ZIP itself.
-
-To build the unpacked extension without creating a ZIP, run:
-
-```bash
-npm run build
-```
-
-The ZIP has `manifest.json`, the popup files, JavaScript and `icons/` directly at
-its root. It does **not** contain an enclosing `dist` folder. For example, extract
-it into a permanent folder named `branch-switch`:
-
-```bash
-unzip branch-switch.zip -d branch-switch
-```
-
-The result includes `branch-switch/manifest.json` and `branch-switch/icons/`.
-Choose **`branch-switch`** for Chrome's Load unpacked action, not `icons`,
-the ZIP file or the folder above `branch-switch`.
-
-## Download and install in Chrome
-
-Open the [GitHub repository](https://github.com/scherneff/branch-switcher-browser-extension),
-choose **Code > Download ZIP**, and extract the project into a permanent location.
-The project archive includes the ready-to-load **`dist`** folder; no build is
-required. Select `branch-switcher-browser-extension-main/dist` when installing,
-not the extracted project root.
-
-GitHub's Download ZIP is the **whole project archive**, not the install-only
-`branch-switch.zip` produced by `npm run package`. There is no separate hosted
-install-only ZIP or release asset. If someone shares a generated
-**`branch-switch.zip`**, extract it into a permanent folder such as
-`branch-switch`; its extension files are directly inside that folder.
-
-1. Download and extract one of the archives above, or keep a provided
-   already-built `dist` folder in a permanent location.
-2. Open `chrome://extensions` in Google Chrome.
-3. Turn on **Developer mode** in the top-right corner.
-4. Click **Load unpacked** and select **`dist` inside the extracted GitHub
-   project**, or **`branch-switch`** if you extracted the install-only ZIP into
-   that folder. Do not select the source project root, `icons`, a parent folder
-   or a ZIP.
-5. Confirm that **Branch Switch** appears and is enabled.
-6. Open Chrome's Extensions menu (the puzzle-piece icon) and pin **Branch
-   Switch** if you want its **BS** button on the toolbar.
-
-No build tools or GitHub login are required to install the extracted extension.
-Keep that folder in place; Chrome loads the extension from it.
 
 ## Initial setup
 
@@ -232,6 +192,48 @@ and leave the saved project and branches unchanged.
 Use Reload rather than Remove to retain the existing installation and saved
 settings. Read the popup's **Branch override** and **Apply to** settings before
 continuing; reloading is not a request to change existing tab URLs.
+
+## Build and update the download
+
+The installation, setup and usage guide is this project-root `README.md`.
+It is not copied into `dist` or included in the install-only ZIP.
+
+Download or clone the [GitHub project](https://github.com/scherneff/branch-switcher-browser-extension)
+first. To build from source, you need Node.js/npm. Creating a ZIP also requires the
+`zip` command, which is included with macOS and available on Linux.
+Run these commands from the project root:
+
+```bash
+npm ci
+npm run package
+```
+
+`npm run package` builds a clean `dist` folder, then creates
+**`branch-switch.zip` in the project root**. It replaces any previous archive
+rather than retaining old entries. The ZIP contains only the built extension
+files, not the source, dependencies, this README or the ZIP itself.
+
+The install-only ZIP is tracked in Git so the download link serves the committed
+copy on `main`. For each update, run `npm run package`, commit the regenerated
+**`branch-switch.zip`** and **`dist`** together with the related source changes,
+and push `main`. Building locally alone does not update the hosted download;
+no separate GitHub release is required.
+
+To build the unpacked extension without updating the ZIP, run:
+
+```bash
+npm run build
+```
+
+To extract the install-only ZIP from the command line:
+
+```bash
+unzip branch-switch.zip -d branch-switch
+```
+
+The result includes `branch-switch/manifest.json` and `branch-switch/icons/`.
+Choose **`branch-switch`** for Chrome's Load unpacked action, not `icons`,
+the ZIP file or the folder above `branch-switch`.
 
 ## Troubleshooting
 
