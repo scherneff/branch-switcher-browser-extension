@@ -13,5 +13,4 @@ await build({
 await cp('manifest.json', 'dist/manifest.json');
 await cp('popup.html', 'dist/popup.html');
 await cp('popup.css', 'dist/popup.css');
-await cp('README.md', 'dist/README.md');
 await cp('icons', 'dist/icons', { recursive: true });

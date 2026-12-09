@@ -1,21 +1,33 @@
 // src/url.ts
-function isCanvasUrl(url) {
+function isCanvas(target) {
+  return target.hostname === "da.live" && /^\/canvas(?:\/canvas)?\/?$/.test(target.pathname);
+}
+function hasAemHostname(target) {
+  return (target.protocol === "https:" || target.protocol === "http:") && target.hostname.indexOf(".") <= 63 && /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*\.aem\.(?:page|live)$/.test(target.hostname);
+}
+function isSupportedUrl(url) {
   if (!URL.canParse(url)) return false;
   const target = new URL(url);
-  return target.hostname === "da.live" && /^\/canvas(?:\/canvas)?\/?$/.test(target.pathname);
+  return isCanvas(target) || hasAemHostname(target);
 }
 function withBranch(url, branch) {
   if (branch === null) return url;
   const target = new URL(url);
-  if (target.hostname !== "da.live") {
+  if (isCanvas(target)) {
+    target.pathname = "/canvas";
+    target.searchParams.set("ref", branch);
     return target.toString();
   }
-  const isCanvas = /^\/canvas(?:\/canvas)?\/?$/.test(target.pathname);
-  if (!isCanvas) {
-    return target.toString();
+  if (!hasAemHostname(target)) return url;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(branch)) {
+    throw new Error("AEM requires a lowercase Git branch using letters, digits and single internal hyphens. Slashes and other characters cannot be used in AEM hostnames.");
   }
-  target.pathname = "/canvas";
-  target.searchParams.set("ref", branch);
+  const hostname = `${branch}${target.hostname.slice(target.hostname.indexOf("--"))}`;
+  if (hostname.indexOf(".") > 63) {
+    throw new Error("The AEM branch--repository--owner hostname exceeds 63 characters. Choose a shorter Git branch.");
+  }
+  if (hostname === target.hostname) return url;
+  target.hostname = hostname;
   return target.toString();
 }
 
@@ -339,11 +351,11 @@ savedName.addEventListener("keydown", (event) => {
     void manageBranch("rename");
   }
 });
-async function getCanvasTabs(scopeValue) {
+async function getMatchingTabs(scopeValue) {
   const tabs = scopeValue === "current" ? await chrome.tabs.query({ active: true, currentWindow: true }) : await chrome.tabs.query({});
   return tabs.flatMap((tab) => {
     const url = tab.pendingUrl ?? tab.url;
-    return typeof tab.id === "number" && typeof url === "string" && isCanvasUrl(url) ? [{ id: tab.id, url }] : [];
+    return typeof tab.id === "number" && typeof url === "string" && isSupportedUrl(url) ? [{ id: tab.id, url }] : [];
   });
 }
 function applyBranch(branch) {
@@ -352,7 +364,7 @@ function applyBranch(branch) {
   const revision = ++overrideRevision;
   const result = (async () => {
     try {
-      const tabs = branch === null ? [] : await getCanvasTabs(scopeValue);
+      const tabs = branch === null ? [] : await getMatchingTabs(scopeValue);
       await previous;
       if (revision !== overrideRevision) return;
       if (branch === null) {
@@ -365,15 +377,19 @@ function applyBranch(branch) {
       await rememberBranch(branch);
       if (revision !== overrideRevision) return;
       if (tabs.length === 0 && scopeValue === "current") {
-        throw new Error("No open DA canvas tabs are available.");
+        throw new Error("No matching DA Canvas or AEM tab is available.");
       }
+      const updates = tabs.flatMap((tab) => {
+        const url = withBranch(tab.url, branch);
+        return url === tab.url ? [] : [{ id: tab.id, url }];
+      });
       await chrome.storage.local.set({ lastBranch: branch, enabled: true, scope: scopeValue });
       if (revision !== overrideRevision) return;
-      await Promise.all(tabs.filter((tab) => withBranch(tab.url, branch) !== tab.url).map((tab) => chrome.tabs.update(tab.id, { url: withBranch(tab.url, branch) })));
-      const message = `${branch} on for ${tabs.length} canvas tab${tabs.length === 1 ? "" : "s"}.`;
-      setStatus(scopeValue === "all" ? `${message} Future canvas tabs follow this setting.` : message);
+      await Promise.all(updates.map((tab) => chrome.tabs.update(tab.id, { url: tab.url })));
+      const message = `${branch} on for ${tabs.length} matching tab${tabs.length === 1 ? "" : "s"}.`;
+      setStatus(scopeValue === "all" ? `${message} Future matching tabs follow this setting.` : message);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not update canvas tabs.", true);
+      setStatus(error instanceof Error ? error.message : "Could not update matching tabs.", true);
     }
   })();
   overrideWork = result;

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Branch Switch",
   "version": "0.1.0",
-  "description": "Apply Git branch overrides to selected DA Canvas tabs.",
+  "description": "Switch Git branches in DA Canvas and AEM preview/live tab URLs.",
   "permissions": ["activeTab", "tabs", "storage"],
   "host_permissions": ["https://api.github.com/*"],
   "icons": {

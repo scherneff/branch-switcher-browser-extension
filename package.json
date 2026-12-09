@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package": "node scripts/package.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test"
   },

@@ -1,19 +1,23 @@
 # Branch Switch
 
-A Chrome extension that applies Git branch overrides to open DA Canvas tabs.
+A Chrome extension that switches Git branches in DA Canvas and AEM preview/live tab URLs.
 It stores a list of recently used branches for quick selection.
+
+Source and updates: [scherneff/branch-switcher-browser-extension](https://github.com/scherneff/branch-switcher-browser-extension).
 
 The popup uses Adobe Spectrum-style native controls and bundled **BS** icons.
 It prefers locally installed Adobe Clean fonts, with system font fallbacks;
 no remote fonts or UI frameworks are required.
 
+![Branch Switch popup with All tabs selected and a saved Git branch.](docs/images/branch-switch-popup.png)
+
 With **Apply to: All tabs** and **Branch override** on, all currently open matching
-DA Canvas tabs are updated, and future Canvas tabs and navigations automatically
+DA Canvas and AEM tabs are updated, and future matching tabs and navigations automatically
 follow the saved branch, even while the popup is closed. Delayed new-tab
 destinations work too.
 
 **Off means no URL changes.** Switching off leaves existing URLs as they are,
-including any `ref` already present. While off, new tabs and all navigations
+including any `ref` or AEM branch hostname already present. While off, new tabs and all navigations
 are untouched, regardless of scope; changing scope or managing saved branches
 does not rewrite URLs either.
 
@@ -23,43 +27,95 @@ new tabs, and subsequent navigations stay untouched. Switching from All tabs to
 Current tab stops the global rule without changing unrelated tabs. Other sites
 are always left alone.
 
-## Install in Chrome
+## Build and create the ZIP
 
-From GitHub, choose **Code > Download ZIP**, extract the download, and locate the
-included `dist` folder. This folder is already built and ready to install.
+The installation, setup and usage guide is this project-root `README.md`.
+It is not copied into `dist` or included in the ZIP; share this guide alongside
+the ZIP when distributing the extension.
 
-1. Save the provided `dist` folder in a permanent location on your computer.
-   If it arrived as a ZIP, extract it first.
+Download or clone the [GitHub project](https://github.com/scherneff/branch-switcher-browser-extension)
+first. To build from source, you need Node.js/npm. Creating a ZIP also requires the
+`zip` command, which is included with macOS and available on Linux.
+Run these commands from the project root:
+
+```bash
+npm ci
+npm run package
+```
+
+`npm run package` builds a clean `dist` folder, then creates
+**`branch-switch.zip` in the project root**. It replaces any previous archive
+rather than retaining old entries. The ZIP contains only the built extension
+files, not the source, dependencies, this README or the ZIP itself.
+
+To build the unpacked extension without creating a ZIP, run:
+
+```bash
+npm run build
+```
+
+The ZIP has `manifest.json`, the popup files, JavaScript and `icons/` directly at
+its root. It does **not** contain an enclosing `dist` folder. For example, extract
+it into a permanent folder named `branch-switch`:
+
+```bash
+unzip branch-switch.zip -d branch-switch
+```
+
+The result includes `branch-switch/manifest.json` and `branch-switch/icons/`.
+Choose **`branch-switch`** for Chrome's Load unpacked action, not `icons`,
+the ZIP file or the folder above `branch-switch`.
+
+## Download and install in Chrome
+
+Open the [GitHub repository](https://github.com/scherneff/branch-switcher-browser-extension),
+choose **Code > Download ZIP**, and extract the project into a permanent location.
+The project archive includes the ready-to-load **`dist`** folder; no build is
+required. Select `branch-switcher-browser-extension-main/dist` when installing,
+not the extracted project root.
+
+GitHub's Download ZIP is the **whole project archive**, not the install-only
+`branch-switch.zip` produced by `npm run package`. There is no separate hosted
+install-only ZIP or release asset. If someone shares a generated
+**`branch-switch.zip`**, extract it into a permanent folder such as
+`branch-switch`; its extension files are directly inside that folder.
+
+1. Download and extract one of the archives above, or keep a provided
+   already-built `dist` folder in a permanent location.
 2. Open `chrome://extensions` in Google Chrome.
 3. Turn on **Developer mode** in the top-right corner.
-4. Click **Load unpacked** and select the `dist` folder itself, not its parent
-   folder or a ZIP. The selected folder must contain `manifest.json`.
+4. Click **Load unpacked** and select **`dist` inside the extracted GitHub
+   project**, or **`branch-switch`** if you extracted the install-only ZIP into
+   that folder. Do not select the source project root, `icons`, a parent folder
+   or a ZIP.
 5. Confirm that **Branch Switch** appears and is enabled.
 6. Open Chrome's Extensions menu (the puzzle-piece icon) and pin **Branch
    Switch** if you want its **BS** button on the toolbar.
 
-No build tools or GitHub login are required to install the provided folder.
+No build tools or GitHub login are required to install the extracted extension.
 Keep that folder in place; Chrome loads the extension from it.
 
 ## Initial setup
 
-Open a matching DA Canvas page, then click the **BS** extension button.
+Open a matching DA Canvas or AEM page, then click the **BS** extension button.
 A fresh installation starts with **Branch override** off and **Current tab**
 selected. Later openings remember the saved settings.
 
-Choose **Current tab** for manual changes to the active Canvas tab only, or
-**All tabs** to apply to all open matching tabs and future Canvas navigations.
+Choose **Current tab** for manual changes to the active matching tab only, or
+**All tabs** to apply to all open matching tabs and future matching navigations.
 Then either import branches from a public GitHub project as described below,
 or type a Git branch name manually.
 
 ## Usage
 
 1. Open a tab on `da.live/canvas#...`, `da.live/canvas/canvas#...`,
-   or `da.live/canvas?ref=...#...` (trailing slashes are also supported).
+   or `da.live/canvas?ref=...#...` (trailing slashes are also supported),
+   or an AEM URL such as `https://main--microsoft-surface--scherneff.aem.page/en-us/windows/shop-pcs/gaming-pcs`.
 2. Open the extension.
 3. Choose **Current tab** or **All tabs** under **Apply to**.
 4. In **Git branch**, open the dropdown to choose a saved branch, or type a new Git branch name.
-5. Turn **Branch override** on to rewrite matching tabs to `da.live/canvas?ref=<branch>#...`.
+5. Turn **Branch override** on. DA Canvas uses `da.live/canvas?ref=<branch>#...`;
+   AEM replaces the branch at the start of its hostname.
 6. Turn it off to stop URL rewriting without changing existing URLs.
 
 Changing the scope while override is on immediately applies the selected branch
@@ -80,7 +136,7 @@ the selected scope. When override is off, choosing one only fills the branch
 field; turn override on or click **Apply branch** to use it.
 
 Entering a new **Git branch** saves it automatically when you leave the field,
-press Enter, or click **Apply branch**, even with override off or no Canvas tab
+press Enter, or click **Apply branch**, even with override off or no matching tab
 open. The new entry starts with a matching display label. Re-entering the same
 Git branch reuses its saved entry and preserves any custom label.
 
@@ -96,7 +152,7 @@ cannot be empty. Different Git branches may share a label; the dropdown always
 shows both the label and the Git branch.
 
 Labels are only for display: selecting a labeled entry always fills and uses its
-original Git branch in `ref`, never the label. Managing entries leaves the main
+original Git branch in DA's `ref` or AEM's hostname, never the label. Managing entries leaves the main
 branch field, override toggle, and open tab URLs unchanged. Applying a deleted
 branch again saves it back to the list.
 
@@ -104,6 +160,45 @@ Existing saved names remain available as matching label/branch pairs and are
 converted to the new format on the next save. A Git branch value changed by the
 old rename behavior cannot be recovered automatically; enter the correct Git
 branch again if needed, then delete the old entry.
+
+## AEM preview and live URLs
+
+Both `https://<branch>--<repo>--<owner>.aem.page/...` and the corresponding
+`.aem.live` URLs are supported. Selecting `aem-20261104`, for example, changes:
+
+```text
+https://main--microsoft-surface--scherneff.aem.page/en-us/windows/shop-pcs/gaming-pcs
+```
+
+to:
+
+```text
+https://aem-20261104--microsoft-surface--scherneff.aem.page/en-us/windows/shop-pcs/gaming-pcs
+```
+
+Only the hostname's branch changes. Repository, owner, preview/live environment,
+path, existing query parameters (including `ref`) and fragments are preserved.
+The same scope and On/Off rules apply to both DA Canvas and AEM. **All tabs**
+matches all supported projects, not just the repository configured for imports.
+Custom domains, extra subdomains, `.hlx.page`/`.hlx.live`, and other hosts are
+not matched.
+
+AEM hostname refs must use lowercase letters, digits and single internal hyphens
+(for example `feature-next`, not `feature/next`, `Feature-Next` or `feature_next`).
+Names cannot contain `--`, and the entire `branch--repo--owner` label must fit
+within 63 characters. These restrictions follow AEM's
+[naming limits](https://www.aem.live/docs/limits) and
+[project URL structure](https://www.aem.live/developer/anatomy-of-a-project).
+Branch Switch does not guess replacements, lowercase Git refs or truncate names:
+such changes could select a different branch. DA Canvas still accepts the raw
+Git ref, including slashes.
+
+If an open AEM tab cannot use the chosen ref, Apply shows an error before
+changing any targeted URL or saving a new enabled rule. Choose a compatible ref.
+If an incompatible ref was enabled with only DA tabs (or no matching tabs) open,
+future AEM tabs are left unchanged and the background service worker logs an
+error; DA behavior is unaffected. The Git branch must actually exist and be
+available through AEM Code Sync; the extension does not create or deploy branches.
 
 ## Import branches from GitHub
 
@@ -128,8 +223,8 @@ and leave the saved project and branches unchanged.
 
 ## Update or reload
 
-1. Replace the contents of the installed folder with the new provided files,
-   keeping the same folder location.
+1. Extract the new ZIP and replace the contents of the installed folder with
+   its extension files, keeping the same installed folder location.
 2. Open `chrome://extensions` and find **Branch Switch**.
 3. Click its **Reload** button (the circular arrow).
 4. Close any open Branch Switch popup and open it again.
@@ -143,17 +238,19 @@ continuing; reloading is not a request to change existing tab URLs.
 | Problem | What to check |
 | --- | --- |
 | Chrome cannot load the extension | Extract ZIPs first. Select the folder containing `manifest.json`. If your organization disables Developer mode or unpacked extensions, ask your Chrome administrator. |
-| No matching Canvas tab | In Current tab mode, make the `da.live/canvas` or `da.live/canvas/canvas` page active before opening the popup. Other hosts and DA paths are not supported. |
+| No matching tab | In Current tab mode, make a `da.live/canvas`, `da.live/canvas/canvas` or `<branch>--<repo>--<owner>.aem.page`/`.aem.live` page active before opening the popup. Custom domains and other DA paths are not supported. |
 | New tabs are not rewritten | Automatic rewriting requires both **All tabs** and override **On**. Current tab is manual-only; Off intentionally changes nothing. |
-| Switching Off leaves `ref` in the address | This is intentional. Off stops rewriting; it does not remove existing refs or restore earlier URLs. |
-| The URL changes but the content does not | The destination site must honor `?ref=<branch>`, and the actual Git ref must exist. The extension only changes URLs; it does not fetch or inject site code. |
+| Switching Off leaves a branch in the address | This is intentional. Off stops rewriting; it does not remove existing refs, reset AEM hostnames or restore earlier URLs. |
+| An AEM branch is rejected or not rewritten | Use a lowercase AEM-compatible Git ref, not its display label. Slashes and other unsupported characters are not automatically converted; the combined hostname label must fit in 63 characters. See the AEM section above. |
+| The URL changes but the content does not | DA must honor `?ref=<branch>`; AEM must have that branch available through Code Sync. The extension only changes URLs; it does not fetch, deploy or inject site code. |
 | GitHub import fails | Use an HTTPS repository-root URL such as `https://github.com/owner/repository`, not a `/tree/...` page. Private repositories, GitHub Enterprise, GitLab and other hosts are unsupported. Check connectivity, keep the popup open and retry later if GitHub reports a request limit. |
 | A renamed label seems to use an old branch | Labels never change the underlying ref. Enter the correct Git ref as a new entry, then delete the old saved entry if needed. |
-| An update is not visible | Replace files in the original loaded folder, reload Branch Switch at `chrome://extensions`, then reopen the popup. |
+| An update is not visible | Re-run `npm run package` if building from source, then extract the new ZIP. Replace files in the original loaded folder, reload Branch Switch at `chrome://extensions`, then reopen the popup. |
+| Packaging reports that `zip` is missing | Install the `zip` command for your operating system, then re-run `npm run package`. This is only required by the person creating the ZIP. |
 
 ## Permissions and data
 
-- **Tabs / activeTab:** identify open tab URLs and update matching Canvas tabs
+- **Tabs / activeTab:** identify open tab URLs and update matching DA Canvas/AEM tabs
   according to the selected scope and enabled state.
 - **Storage:** save branch refs, display labels, the connected project and
   override/scope settings locally in this Chrome profile.
@@ -163,10 +260,3 @@ continuing; reloading is not a request to change existing tab URLs.
 The extension does not send tab URLs or saved display labels to GitHub. Import
 requests identify the configured repository; GitHub's unauthenticated API limits
 apply. It does not automatically refresh branches when you open the popup.
-
-## Building from source (developers)
-
-Run `npm run build` from the project root to regenerate `dist`. The build copies
-this guide to `dist/README.md` so installation and usage instructions remain
-included after every rebuild. Edit the project-root `README.md`, not the
-generated copy.

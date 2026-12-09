@@ -1,4 +1,4 @@
-import { isCanvasUrl, withBranch } from './url.js';
+import { isSupportedUrl, withBranch } from './url.js';
 
 let work = Promise.resolve();
 let ruleRevision = 0;
@@ -11,12 +11,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 function schedule(task: () => Promise<void>): void {
   work = work.then(task).catch((error: unknown) => {
-    console.error('Could not apply the saved override to a canvas tab.', error);
+    console.error('Could not apply the saved override to a matching tab.', error);
   });
 }
 
 async function applySavedOverride(tabId: number, url: string): Promise<void> {
-  if (!isCanvasUrl(url)) return;
+  if (!isSupportedUrl(url)) return;
   const revision = ruleRevision;
   const { enabled, lastBranch, scope } = await chrome.storage.local.get(['enabled', 'lastBranch', 'scope']);
   if (scope !== 'all' || enabled !== true) return;
@@ -36,10 +36,10 @@ chrome.tabs.onCreated.addListener((tab) => {
   if (typeof tab.id !== 'number') return;
   const id = tab.id;
   const url = tab.pendingUrl ?? tab.url;
-  if (url && isCanvasUrl(url)) schedule(() => applySavedOverride(id, url));
+  if (url && isSupportedUrl(url)) schedule(() => applySavedOverride(id, url));
 });
 
 chrome.tabs.onUpdated.addListener((id, change) => {
   const url = change.url;
-  if (url && isCanvasUrl(url)) schedule(() => applySavedOverride(id, url));
+  if (url && isSupportedUrl(url)) schedule(() => applySavedOverride(id, url));
 });

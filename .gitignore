@@ -1,6 +1,7 @@
 node_modules/
 .DS_Store
 /dist.zip
+/branch-switch.zip
 /.github/modernize/
 .env
 .env.*

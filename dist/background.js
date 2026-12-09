@@ -1,21 +1,33 @@
 // src/url.ts
-function isCanvasUrl(url) {
+function isCanvas(target) {
+  return target.hostname === "da.live" && /^\/canvas(?:\/canvas)?\/?$/.test(target.pathname);
+}
+function hasAemHostname(target) {
+  return (target.protocol === "https:" || target.protocol === "http:") && target.hostname.indexOf(".") <= 63 && /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*\.aem\.(?:page|live)$/.test(target.hostname);
+}
+function isSupportedUrl(url) {
   if (!URL.canParse(url)) return false;
   const target = new URL(url);
-  return target.hostname === "da.live" && /^\/canvas(?:\/canvas)?\/?$/.test(target.pathname);
+  return isCanvas(target) || hasAemHostname(target);
 }
 function withBranch(url, branch) {
   if (branch === null) return url;
   const target = new URL(url);
-  if (target.hostname !== "da.live") {
+  if (isCanvas(target)) {
+    target.pathname = "/canvas";
+    target.searchParams.set("ref", branch);
     return target.toString();
   }
-  const isCanvas = /^\/canvas(?:\/canvas)?\/?$/.test(target.pathname);
-  if (!isCanvas) {
-    return target.toString();
+  if (!hasAemHostname(target)) return url;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(branch)) {
+    throw new Error("AEM requires a lowercase Git branch using letters, digits and single internal hyphens. Slashes and other characters cannot be used in AEM hostnames.");
   }
-  target.pathname = "/canvas";
-  target.searchParams.set("ref", branch);
+  const hostname = `${branch}${target.hostname.slice(target.hostname.indexOf("--"))}`;
+  if (hostname.indexOf(".") > 63) {
+    throw new Error("The AEM branch--repository--owner hostname exceeds 63 characters. Choose a shorter Git branch.");
+  }
+  if (hostname === target.hostname) return url;
+  target.hostname = hostname;
   return target.toString();
 }
 
@@ -29,11 +41,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 function schedule(task) {
   work = work.then(task).catch((error) => {
-    console.error("Could not apply the saved override to a canvas tab.", error);
+    console.error("Could not apply the saved override to a matching tab.", error);
   });
 }
 async function applySavedOverride(tabId, url) {
-  if (!isCanvasUrl(url)) return;
+  if (!isSupportedUrl(url)) return;
   const revision = ruleRevision;
   const { enabled, lastBranch, scope } = await chrome.storage.local.get(["enabled", "lastBranch", "scope"]);
   if (scope !== "all" || enabled !== true) return;
@@ -52,9 +64,9 @@ chrome.tabs.onCreated.addListener((tab) => {
   if (typeof tab.id !== "number") return;
   const id = tab.id;
   const url = tab.pendingUrl ?? tab.url;
-  if (url && isCanvasUrl(url)) schedule(() => applySavedOverride(id, url));
+  if (url && isSupportedUrl(url)) schedule(() => applySavedOverride(id, url));
 });
 chrome.tabs.onUpdated.addListener((id, change) => {
   const url = change.url;
-  if (url && isCanvasUrl(url)) schedule(() => applySavedOverride(id, url));
+  if (url && isSupportedUrl(url)) schedule(() => applySavedOverride(id, url));
 });

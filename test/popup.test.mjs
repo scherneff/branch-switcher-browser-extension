@@ -778,3 +778,60 @@ test('invalid Apply does not display Off while a saved override remains enabled'
   assert.equal(popup.queries, 0);
   assert.deepEqual(popup.updates, []);
 });
+
+const mixedTabs = () => [
+  { id: 1, active: true, url: 'https://old--repo--owner.aem.page/path?x=edit%20page&ref=keep#Part' },
+  { id: 2, active: false, url: 'https://other--another-repo--another-owner.aem.live/other?x=1#Other' },
+  { id: 3, active: false, url: 'https://da.live/canvas?ref=old#Canvas' },
+  { id: 4, active: false, url: 'https://old--repo--owner.aem.page.example.com/path?ref=keep' },
+];
+
+for (const scope of ['current', 'all']) {
+  test(`AEM ${scope} Apply uses the actual Git ref, preserves URL components and respects scope`, async () => {
+    const popup = await openPopup({
+      enabled: false, scope, lastBranch: 'main',
+      branches: [{ label: 'Preview build', branch: 'aem-20261104' }],
+      githubProject: 'https://github.com/different/project',
+    }, mixedTabs());
+    await popup.chooseBranch('aem-20261104');
+    assert.equal(popup.controls['branch-label'].textContent, 'Preview build -');
+    await popup.fire('branch-form', 'submit');
+    const expected = [
+      { id: 1, url: 'https://aem-20261104--repo--owner.aem.page/path?x=edit%20page&ref=keep#Part' },
+      { id: 2, url: 'https://aem-20261104--another-repo--another-owner.aem.live/other?x=1#Other' },
+      { id: 3, url: 'https://da.live/canvas?ref=aem-20261104#Canvas' },
+    ];
+    assert.deepEqual(popup.updates, scope === 'all' ? expected : expected.slice(0, 1));
+    assert.equal(popup.storage.lastBranch, 'aem-20261104');
+    assert.equal(popup.storage.scope, scope);
+    assert.equal(popup.storage.branches[0].label, 'Preview build');
+    assert.equal(popup.controls.status.dataset.error, 'false');
+  });
+
+  test(`AEM ${scope} Off and subsequent scope changes make no URL updates or tab queries`, async () => {
+    const popup = await openPopup({ scope, lastBranch: 'release' }, mixedTabs());
+    popup.controls.enabled.checked = false;
+    await popup.fire('enabled', 'change');
+    popup.controls.scope.value = scope === 'all' ? 'current' : 'all';
+    await popup.fire('scope', 'change');
+    assert.equal(popup.storage.enabled, false);
+    assert.equal(popup.queries, 0);
+    assert.deepEqual(popup.updates, []);
+  });
+}
+
+for (const branch of ['feature/next', 'a'.repeat(51)]) {
+  test(`invalid AEM hostname for ${branch} cannot partially update DA tabs or activate a new rule`, async () => {
+    const tabs = mixedTabs();
+    const popup = await openPopup({ enabled: false, scope: 'all', lastBranch: 'main' }, [
+      tabs[2], tabs[0],
+    ]);
+    popup.controls.branch.value = branch;
+    await popup.fire('branch-form', 'submit');
+    assert.deepEqual(popup.updates, []);
+    assert.equal(popup.storage.lastBranch, 'main');
+    assert.equal(popup.storage.enabled, false);
+    assert.equal(popup.controls.status.dataset.error, 'true');
+    assert.match(popup.controls.status.textContent, /AEM/);
+  });
+}

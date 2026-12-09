@@ -1,4 +1,4 @@
-import { isCanvasUrl, withBranch } from './url.js';
+import { isSupportedUrl, withBranch } from './url.js';
 import { fetchGitHubBranches, parseGitHubProject } from './github.js';
 
 const form = document.querySelector<HTMLFormElement>('#branch-form');
@@ -300,14 +300,14 @@ savedName.addEventListener('keydown', (event) => {
   }
 });
 
-async function getCanvasTabs(scopeValue: 'current' | 'all'): Promise<Array<{ id: number; url: string }>> {
+async function getMatchingTabs(scopeValue: 'current' | 'all'): Promise<Array<{ id: number; url: string }>> {
   const tabs = scopeValue === 'current'
     ? await chrome.tabs.query({ active: true, currentWindow: true })
     : await chrome.tabs.query({});
 
   return tabs.flatMap((tab) => {
     const url = tab.pendingUrl ?? tab.url;
-    return typeof tab.id === 'number' && typeof url === 'string' && isCanvasUrl(url)
+    return typeof tab.id === 'number' && typeof url === 'string' && isSupportedUrl(url)
       ? [{ id: tab.id, url }]
       : [];
   });
@@ -320,7 +320,7 @@ function applyBranch(branch: string | null): Promise<void> {
   const result = (async () => {
     try {
       // Capture the action's tabs before storage work can outlive a change of active tab.
-      const tabs = branch === null ? [] : await getCanvasTabs(scopeValue);
+      const tabs = branch === null ? [] : await getMatchingTabs(scopeValue);
       await previous;
       if (revision !== overrideRevision) return;
       if (branch === null) {
@@ -333,17 +333,20 @@ function applyBranch(branch: string | null): Promise<void> {
       await rememberBranch(branch);
       if (revision !== overrideRevision) return;
       if (tabs.length === 0 && scopeValue === 'current') {
-        throw new Error('No open DA canvas tabs are available.');
+        throw new Error('No matching DA Canvas or AEM tab is available.');
       }
+      const updates = tabs.flatMap((tab) => {
+        const url = withBranch(tab.url, branch);
+        return url === tab.url ? [] : [{ id: tab.id, url }];
+      });
       await chrome.storage.local.set({ lastBranch: branch, enabled: true, scope: scopeValue });
       if (revision !== overrideRevision) return;
-      await Promise.all(tabs.filter((tab) => withBranch(tab.url, branch) !== tab.url)
-        .map((tab) => chrome.tabs.update(tab.id, { url: withBranch(tab.url, branch) })));
+      await Promise.all(updates.map((tab) => chrome.tabs.update(tab.id, { url: tab.url })));
 
-      const message = `${branch} on for ${tabs.length} canvas tab${tabs.length === 1 ? '' : 's'}.`;
-      setStatus(scopeValue === 'all' ? `${message} Future canvas tabs follow this setting.` : message);
+      const message = `${branch} on for ${tabs.length} matching tab${tabs.length === 1 ? '' : 's'}.`;
+      setStatus(scopeValue === 'all' ? `${message} Future matching tabs follow this setting.` : message);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not update canvas tabs.', true);
+      setStatus(error instanceof Error ? error.message : 'Could not update matching tabs.', true);
     }
   })();
   overrideWork = result;

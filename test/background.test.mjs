@@ -204,3 +204,52 @@ for (const values of [{ enabled: false }, { lastBranch: 'new-branch' }]) {
     }
   });
 }
+
+for (const environment of ['page', 'live']) {
+  test(`All tabs rewrites new and delayed AEM ${environment} destinations without loops`, async () => {
+    const worker = background({ enabled: true, lastBranch: 'release-next' });
+    const url = `https://old--repo--owner.aem.${environment}/path?mode=edit%20page&ref=keep#Part`;
+    const expected = url.replace('old--', 'release-next--');
+    await worker.created({ id: 1, url });
+    await worker.created({ id: 2, url: 'chrome://newtab/' });
+    worker.restart();
+    await worker.updated(2, url);
+    await worker.updated(1, expected);
+    assert.deepEqual(worker.updates, [{ id: 1, url: expected }, { id: 2, url: expected }]);
+    assert.deepEqual(worker.errors, []);
+  });
+}
+
+for (const state of [{ enabled: false, scope: 'all' }, { enabled: true, scope: 'current' }]) {
+  test(`AEM URLs remain untouched with ${JSON.stringify(state)}`, async () => {
+    const worker = background({ ...state, lastBranch: 'release' });
+    await worker.created({ id: 1, url: 'https://old--repo--owner.aem.page/path?ref=keep#Part' });
+    await worker.created({ id: 2, url: 'about:blank' });
+    await worker.updated(2, 'https://old--repo--owner.aem.live/path?ref=keep#Part');
+    await worker.updated(42, 'https://other--repo--owner.aem.page/path?ref=keep#Other');
+    assert.deepEqual(worker.updates, []);
+    assert.deepEqual(worker.errors, []);
+  });
+}
+
+test('switching All to Current cancels an in-flight AEM rewrite and future rewrites', async () => {
+  const worker = background({ enabled: true, lastBranch: 'release' });
+  let release;
+  worker.beforeGet(() => new Promise((resolve) => { release = resolve; }));
+  await worker.created({ id: 1, url: 'https://old--repo--owner.aem.page/path' });
+  await worker.change({ scope: 'current' });
+  release();
+  await setImmediate();
+  await worker.updated(2, 'https://old--repo--owner.aem.live/path');
+  assert.deepEqual(worker.updates, []);
+});
+
+test('unsupported AEM refs are reported without navigation or blocking subsequent DA work', async () => {
+  const worker = background({ enabled: true, lastBranch: 'feature/next' });
+  await worker.created({ id: 1, url: 'https://old--repo--owner.aem.page/path' });
+  assert.deepEqual(worker.updates, []);
+  assert.equal(worker.errors.length, 1);
+  assert.match(worker.errors[0][1].message, /AEM requires/);
+  await worker.created({ id: 2, url: 'https://da.live/canvas#page' });
+  assert.deepEqual(worker.updates, [{ id: 2, url: 'https://da.live/canvas?ref=feature%2Fnext#page' }]);
+});
