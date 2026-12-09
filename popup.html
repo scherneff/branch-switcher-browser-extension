@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Branch Switch</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img class="brand-icon" src="icons/branch-switch.svg" width="40" height="40" alt="" />
+        <div>
+          <h1>Branch Switch</h1>
+          <p class="eyebrow">DA Canvas branch overrides</p>
+        </div>
+      </header>
+      <form id="branch-form">
+        <div class="toggle-row">
+          <label for="enabled">Branch override</label>
+          <label class="switch" aria-label="Enable branch override">
+            <input id="enabled" name="enabled" type="checkbox" role="switch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <label for="scope">Apply to</label>
+        <select id="scope" name="scope">
+          <option value="current">Current tab</option>
+          <option value="all">All tabs</option>
+        </select>
+        <label for="branch">Git branch</label>
+        <div class="branch-picker">
+          <div class="branch-entry">
+            <span id="branch-label" hidden></span>
+            <input id="branch" name="branch" type="text" role="combobox" aria-autocomplete="list" aria-controls="branches" aria-describedby="branch-label" aria-expanded="false" placeholder="Select or type a branch" autocomplete="off" spellcheck="false" />
+            <button id="branch-options-toggle" type="button" aria-label="Show saved branches" aria-controls="branches" aria-expanded="false" aria-haspopup="listbox">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+            </button>
+          </div>
+          <div id="branches" role="listbox" aria-label="Saved branches" hidden></div>
+        </div>
+        <button class="apply" type="submit">Apply branch</button>
+      </form>
+      <details class="saved-branches">
+        <summary>Manage saved branches</summary>
+        <fieldset id="saved-branch-controls" disabled>
+          <label for="saved-branch">Saved branch to manage</label>
+          <select id="saved-branch"></select>
+          <label for="saved-branch-name">Display label</label>
+          <input id="saved-branch-name" type="text" autocomplete="off" spellcheck="false" />
+          <p class="hint">Git branch: <code id="saved-branch-ref"></code></p>
+          <div class="actions">
+            <button id="rename-branch" class="clear" type="button">Save label</button>
+            <button id="delete-branch" class="clear negative" type="button">Delete</button>
+          </div>
+        </fieldset>
+        <p class="hint">Labels do not change Git branches or open tabs.</p>
+      </details>
+      <details class="project-settings">
+        <summary>GitHub project</summary>
+        <form id="project-form">
+          <fieldset id="project-controls" disabled>
+            <label for="project-url">Public GitHub project URL</label>
+            <input id="project-url" type="url" required placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false" />
+            <div class="actions">
+              <button class="clear" type="submit">Set project</button>
+              <button id="refresh-project" class="clear" type="button" disabled>Refresh branches</button>
+            </div>
+          </fieldset>
+        </form>
+        <p id="project-status" class="hint">No project connected.</p>
+        <p class="hint">Setting a project imports its branches. Refresh to fetch updates. Custom labels are kept.</p>
+      </details>
+      <p id="status" role="status" aria-live="polite"></p>
+      <footer>Rewrites open <code>da.live/canvas</code> URLs.</footer>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Branch Switch</title>
+  <rect width="128" height="128" rx="26" fill="#0265dc" />
+  <g fill="#fff" fill-rule="evenodd">
+    <path transform="scale(.9 1)" d="M22 33h23c13 0 21 6 21 16 0 7-4 12-10 14 8 2 12 7 12 15 0 11-9 18-23 18H22V33zm13 11v15h9c6 0 9-3 9-8s-3-7-9-7h-9zm0 26v15h10c7 0 10-2 10-7s-3-8-10-8H35z" />
+    <path d="M104 36v13c-5-4-10-6-16-6-5 0-8 2-8 5 0 4 3 6 11 9 12 5 18 10 18 20 0 13-10 21-24 21-7 0-14-2-19-5V79c6 5 12 7 18 7s10-2 10-6-3-6-11-9c-12-5-18-10-18-21 0-12 9-19 23-19 6 0 12 2 16 5z" />
+  </g>
+</svg>
